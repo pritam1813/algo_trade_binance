@@ -2,3 +2,5 @@
 
 .idea/
 /trading_env
+
+*.pkl
