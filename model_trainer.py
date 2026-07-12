@@ -1,3 +1,4 @@
+import pandas as pd
 import yfinance as yf
 import xgboost as xgb
 from ta.momentum import RSIIndicator
@@ -11,6 +12,9 @@ def fetch_and_prepare_data(symbol="BTC-USD", start="2020-01-01", end="2026-06-01
     # 1. Fetch daily data
     print("Downloading historical data...")
     df = yf.download(symbol, start=start, end=end,actions=True)
+
+    if isinstance(df.columns, pd.MultiIndex):
+        df.columns = df.columns.get_level_values(0)
 
     # 2. Feature
     print("Calculating technical features...")
