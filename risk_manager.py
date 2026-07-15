@@ -4,22 +4,29 @@ class RiskManager:
     Ensures no trade violates predefined financial risk parameters.
     """
 
-    def __init__(self, max_risk_per_trade=0.02, max_drawdown=0.10, max_leverage=2):
+    def __init__(self, max_risk_per_trade=0.02, max_drawdown=0.10, max_leverage=2, min_balance=10.0):
         self.max_risk_per_trade = max_risk_per_trade  # E.g., 2% risk limit per trade
-        self.max_drawdown = max_drawdown  # E.g., 10% maximum drawdown
-        self.max_leverage = max_leverage  # Maximum allowed leverage
+        self.max_drawdown = max_drawdown              # E.g., 10% maximum drawdown
+        self.max_leverage = max_leverage              # Maximum allowed leverage
+        self.min_balance = min_balance                # Minimum account balance to allow any trade
 
     def check_global_drawdown(self, current_balance: float, peak_balance: float) -> tuple:
         """
         Calculates if the portfolio has dropped below the critical threshold.
+        Returns (is_safe: bool, message: str).
         """
+        # Bug fix: invalid peak_balance must BLOCK trading, not silently pass it.
         if peak_balance <= 0:
-            return True, "Invalid peak balance."
+            return False, "REJECTED: Invalid peak balance — cannot calculate drawdown."
+
+        # Guard against trading on near-empty accounts
+        if current_balance < self.min_balance:
+            return False, f"REJECTED: Balance ${current_balance:.2f} is below minimum threshold ${self.min_balance:.2f}."
 
         drawdown = (peak_balance - current_balance) / peak_balance
 
         if drawdown >= self.max_drawdown:
-            return False, f"CRITICAL: Drawdown of {drawdown * 100:.2f}% exceeds {self.max_drawdown * 100}% limit."
+            return False, f"CRITICAL: Drawdown of {drawdown * 100:.2f}% exceeds {self.max_drawdown * 100}% limit. Trading halted."
 
         return True, f"Drawdown OK ({drawdown * 100:.2f}%)."
 
@@ -84,8 +91,8 @@ class RiskManager:
 # UNIT TESTS & SIMULATION
 # ==========================================
 if __name__ == "__main__":
-    # Initialize our Risk Manager (2% risk per trade, 10% max drawdown, 2x leverage)
-    risk_desk = RiskManager(max_risk_per_trade=0.02, max_drawdown=0.10, max_leverage=2)
+    # Initialize our Risk Manager (2% risk per trade, 10% max drawdown, 2x leverage, $10 min balance)
+    risk_desk = RiskManager(max_risk_per_trade=0.02, max_drawdown=0.10, max_leverage=2, min_balance=10.0)
 
     print("--- SCENARIO 1: Normal AI Buy Signal ---")
     # Balance: $10,000. BTC Price: $50,000. Stop Loss: $48,000
