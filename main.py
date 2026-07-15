@@ -15,8 +15,13 @@ load_dotenv()
 # Minimum model confidence to act on a BUY signal (0.55 = filter out weak calls)
 SIGNAL_CONFIDENCE_THRESHOLD = 0.55
 
-# How many candles to fetch for indicator calculation
-CANDLE_LOOKBACK = 50
+# How many candles to fetch for indicator calculation.
+# Minimum safe value = 60:
+#   MACD needs EMA-26 + 9-bar signal line = 35 warm-up bars
+#   Return_24 needs 24 bars
+#   BB/ATR need 20/14 bars
+#   60 gives a comfortable buffer so .iloc[-1] is never NaN.
+CANDLE_LOOKBACK = 60
 
 
 class TradingBot:
